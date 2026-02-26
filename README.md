@@ -32,6 +32,12 @@ I'm passionate about building web applications and always eager to learn more. I
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-%230077B5.svg?logo=linkedin&logoColor=white)](https://linkedin.com/in/imjeetrs)
 [![Quora](https://img.shields.io/badge/Quora-%23B92B27.svg?logo=Quora&logoColor=white)](https://www.quora.com/profile/Abhijeet-R-Patil-2)
 [![Codepen](https://img.shields.io/badge/Codepen-000000?style=for-the-badge&logo=codepen&logoColor=white)](https://codepen.io/ImJeetRS)
+<a href="https://www.f6s.com/member/imjeetrs?follow=1" target="_blank"
+title="Follow Abhijeet R. S.
+on F6S"><img src="https://www.f6s.com/images/f6s-follow-primary.png"
+border="0" width="78" height="22 "
+alt="Follow Abhijeet R. S. on F6S" style="width: 78px; height: 22px;
+padding: 0px; margin: 0px;" /></a>
 
 ---
 
