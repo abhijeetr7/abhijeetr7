@@ -1,0 +1,127 @@
+name: Update README Showcase
+
+on:
+  schedule:
+    - cron: "0 */12 * * *" # Runs every 12 hours
+  workflow_dispatch: # Allows manual trigger from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout profile repository
+        uses: actions/checkout@v4
+
+      - name: Update README.md showcase section
+        env:
+          GH_USERNAME: abhijeetr7
+        run: |
+          node -e '
+            const fs = require("fs");
+
+            (async () => {
+              const user = process.env.GH_USERNAME;
+              const url = `https://api.github.com/users/${user}/repos?type=owner&sort=updated&per_page=100`;
+              const res = await fetch(url, {
+                headers: {
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": `${user}-readme-showcase`
+                }
+              });
+
+              if (!res.ok) {
+                throw new Error(`GitHub API request failed: ${res.status} ${res.statusText}`);
+              }
+
+              const repos = await res.json();
+              const topFive = repos
+                .filter((repo) => !repo.fork && repo.has_pages)
+                .slice(0, 5);
+
+              if (topFive.length === 0) {
+                throw new Error("No non-forked GitHub Pages repositories found.");
+              }
+
+              const formatTitle = (name) =>
+                name
+                  .replace(/[-_]+/g, " ")
+                  .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+              const renderCard = (repo, colspan = 1) => {
+                const demoUrl = `https://${user}.github.io/${repo.name}/`;
+                const repoUrl = repo.html_url;
+                const thumbUrl = `https://s0.wp.com/mshots/v1/${encodeURIComponent(demoUrl)}?w=800`;
+                const title = formatTitle(repo.name);
+                const desc = (repo.description || "Web application hosted on GitHub Pages.")
+                  .replace(/&/g, "&amp;")
+                  .replace(/</g, "&lt;")
+                  .replace(/>/g, "&gt;")
+                  .replace(/"/g, "&quot;");
+                const spanAttr = colspan > 1 ? ` colspan="${colspan}"` : "";
+
+                return `    <td width="50%"${spanAttr} valign="top">
+      <a href="${demoUrl}">
+        <img src="${thumbUrl}" alt="${title} Preview" width="100%" />
+      </a>
+      <h3>${title}</h3>
+      <p>${desc}</p>
+      <p>
+        <a href="${demoUrl}"><strong>🌐 Live Demo</strong></a> •
+        <a href="${repoUrl}"><strong>💻 Source Code</strong></a>
+      </p>
+    </td>`;
+              };
+
+              const rows = [];
+              for (let i = 0; i < topFive.length; i += 2) {
+                const first = topFive[i];
+                const second = topFive[i + 1];
+                if (second) {
+                  rows.push(`  <tr>\n${renderCard(first)}\n${renderCard(second)}\n  </tr>`);
+                } else {
+                  rows.push(`  <tr>\n${renderCard(first, 2)}\n  </tr>`);
+                }
+              }
+
+              const tableHtml = `<table>\n${rows.join("\n")}\n</table>`;
+              const readmePath = "README.md";
+              const readme = fs.readFileSync(readmePath, "utf8");
+
+              const startMarker = "<!-- SHOWCASE:START -->";
+              const endMarker = "<!-- SHOWCASE:END -->";
+              const startIdx = readme.indexOf(startMarker);
+              const endIdx = readme.indexOf(endMarker);
+
+              if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+                throw new Error("Could not find valid SHOWCASE:START and SHOWCASE:END markers in README.md.");
+              }
+
+              const updated =
+                readme.slice(0, startIdx + startMarker.length) +
+                "\n" +
+                tableHtml +
+                "\n" +
+                readme.slice(endIdx);
+
+              fs.writeFileSync(readmePath, updated, "utf8");
+              console.log("Updated README.md with repos:", topFive.map((r) => r.name));
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Commit and push changes
+        run: |
+          if git diff --quiet README.md; then
+            echo "No README changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "chore: update README showcase with top 5 GitHub Pages repos"
+          git push
